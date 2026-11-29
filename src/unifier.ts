@@ -142,38 +142,21 @@ export function unifyValuesAuto(
     preprocessor,
   } = options;
 
-  if (valueList.length === 0) {
-    return [];
-  }
-
-  const processedKeys: string[] = [];
-  const uniqueMap = new Map<string, string[]>();
-  const EMPTY_KEY = '<EMPTY_PROCESSED>';
-
-  for (const original of valueList) {
-    const key =
-      preprocessValue(
-        original,
-        lowercase,
-        stripChars,
-        removeInternalChars,
-        preprocessor
-      ) || EMPTY_KEY;
-    processedKeys.push(key);
-    if (!uniqueMap.has(key)) {
-      uniqueMap.set(key, []);
+  const firstOriginalByKey = new Map<string, string>();
+  const processedKeys = valueList.map(original => {
+    if (!original.trim()) {
+      return '';
     }
-    if (!uniqueMap.get(key)!.includes(original)) {
-      uniqueMap.get(key)!.push(original);
+    const key = preprocessValue(original, lowercase, stripChars, removeInternalChars, preprocessor);
+    if (key && !firstOriginalByKey.has(key)) {
+      firstOriginalByKey.set(key, original);
     }
-  }
+    return key;
+  });
 
-  const keys = Array.from(uniqueMap.keys())
-    .filter(k => k !== EMPTY_KEY)
-    .sort();
+  const keys = Array.from(firstOriginalByKey.keys()).sort();
   if (keys.length === 0) {
-    const rep = uniqueMap.get(EMPTY_KEY)![0] || '';
-    return valueList.map(() => rep);
+    return [...valueList];
   }
 
   const distMatrix = calculateDistanceMatrix(keys, distanceMetric);
@@ -247,13 +230,8 @@ export function unifyValuesAuto(
       }
     }
   }
-  if (uniqueMap.has(EMPTY_KEY)) {
-    replacement.set(EMPTY_KEY, uniqueMap.get(EMPTY_KEY)![0]);
-  }
-
-  return processedKeys.map(key => {
+  return processedKeys.map((key, index) => {
     const repKey = replacement.get(key) ?? key;
-    const origs = uniqueMap.get(repKey) || uniqueMap.get(key) || [];
-    return origs[0] ?? (repKey === EMPTY_KEY ? '' : repKey);
+    return firstOriginalByKey.get(repKey) ?? valueList[index];
   });
 }

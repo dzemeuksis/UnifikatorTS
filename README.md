@@ -25,6 +25,15 @@ npm run dev
 
 Open http://localhost:5173 in your browser to access the application.
 
+### Browser Tests
+
+With Node.js 20 or later, install Chromium and run the tests against the production build at `/UnifikatorTS/`:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
 ## How It Works
 
 1. **Input**: Paste one value per line into the **Values** panel.
@@ -32,7 +41,7 @@ Open http://localhost:5173 in your browser to access the application.
 3. **Distance Computation**: Compute pairwise distances between processed strings using the selected distance metric.
 4. **Clustering**: Perform agglomerative clustering with the chosen linkage method and distance threshold.
 5. **Representative Selection**: For each cluster, pick a representative string based on the selected strategy (if cluster size ≥ minimum); otherwise keep the original.
-6. **Output**: The **Result** panel shows one unified value per input line in the same order.
+6. **Output**: The **Result** panel shows one value per input line in the same order. Blank lines stay blank, and values that preprocess to an empty string keep their original value.
 
 ## Controls
 
