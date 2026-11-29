@@ -1,4 +1,5 @@
-import { unifyValuesAuto, UnifyOptions } from './unifier';
+import { unifyValuesAuto } from './unifier';
+import type { ClusterLinkage, DistanceMetric, RepresentativeStrategy, UnifyOptions } from './unifier';
 
 function showError(msg: string) {
   const errDiv = document.getElementById('error')!;
@@ -13,7 +14,7 @@ function clearError() {
 }
 
 function getInputValue(id: string): string {
-  const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement;
+  const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
   return el.value;
 }
 
@@ -22,21 +23,42 @@ function getCheckboxValue(id: string): boolean {
   return el.checked;
 }
 
+const resultOutput = document.getElementById('resultOutput') as HTMLTextAreaElement;
+const status = document.getElementById('status')!;
+const thresholdInput = document.getElementById('distanceThreshold') as HTMLInputElement;
+const minClusterSizeInput = document.getElementById('minClusterSize') as HTMLInputElement;
+
 document.getElementById('unifyBtn')?.addEventListener('click', () => {
   clearError();
+  status.textContent = '';
+  resultOutput.value = '';
+
   try {
     const valuesText = getInputValue('valuesInput');
+    if (!valuesText.trim()) {
+      throw new Error('Enter at least one value to unify.');
+    }
     const values = valuesText.split('\n').map(v => v.trim());
 
+    const distanceThreshold = thresholdInput.valueAsNumber;
+    if (!Number.isFinite(distanceThreshold) || distanceThreshold < 0 || distanceThreshold > 1) {
+      throw new Error('Enter a distance threshold between 0 and 1.');
+    }
+
+    const minClusterSize = minClusterSizeInput.valueAsNumber;
+    if (!Number.isInteger(minClusterSize) || minClusterSize < 1) {
+      throw new Error('Enter a whole number of at least 1 for minimum cluster size.');
+    }
+
     const options: UnifyOptions = {
-      distanceThreshold: parseFloat(getInputValue('distanceThreshold')),
-      distanceMetric: getInputValue('distanceMetric') as any,
-      clusterLinkage: getInputValue('clusterLinkage') as any,
-      representativeStrategy: getInputValue('representativeStrategy') as any,
+      distanceThreshold,
+      distanceMetric: getInputValue('distanceMetric') as DistanceMetric,
+      clusterLinkage: getInputValue('clusterLinkage') as ClusterLinkage,
+      representativeStrategy: getInputValue('representativeStrategy') as RepresentativeStrategy,
       lowercase: getCheckboxValue('lowercase'),
       stripChars: getInputValue('stripChars'),
       removeInternalChars: getInputValue('removeInternalChars'),
-      minClusterSizeForRepresentationChange: parseInt(getInputValue('minClusterSize'), 10),
+      minClusterSizeForRepresentationChange: minClusterSize,
     };
     const preprocessorCode = getInputValue('preprocessorCode').trim();
     if (preprocessorCode) {
@@ -48,7 +70,10 @@ document.getElementById('unifyBtn')?.addEventListener('click', () => {
     }
 
     const result = unifyValuesAuto(values, options);
-    (document.getElementById('resultOutput') as HTMLTextAreaElement).value = result.join('\n');
+    resultOutput.value = result.join('\n');
+    const changedCount = result.reduce((count, value, index) => count + Number(value !== values[index]), 0);
+    const rowLabel = values.length === 1 ? 'row' : 'rows';
+    status.textContent = `Processed ${values.length} ${rowLabel}. Changed ${changedCount}.`;
   } catch (e: any) {
     showError(e.message || String(e));
   }
